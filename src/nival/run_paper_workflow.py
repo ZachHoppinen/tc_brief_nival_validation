@@ -12,10 +12,10 @@ supplement.
 
 The interferograms are the operational L2 GUNWs as delivered by ASF
 (NISAR_L2_GUNW_PROVISIONAL_V1, PGE R05.02.3), except for the pairs we produced ourselves with
-Hyp3-Isce3 from refocused RSLCs: those crops are staged by hand in data/gunw_refocused/, like
-the met CSVs in data/met/. Fig. S1's two RSLC amplitude windows are staged by hand too, in
-data/rslc_windows/. The downloads skip anything already on disk, so a rerun only redoes
-the processing, stats and figures. Step 1 fetches about 13 GB.
+Hyp3-Isce3 from refocused RSLCs: those crops are tracked in data/gunw_refocused/, like
+the met CSVs in data/met/. Fig. S1's RSLC amplitude windows (data/rslc_windows/) and Fig. S2's
+L0B time stamps (data/l0b_stamps/) are tracked too. The downloads skip anything already on disk, so a rerun only redoes
+the processing, stats and figures. Step 1 fetches about 20 GB.
 
     conda run -n nival python src/nival/run_paper_workflow.py
 

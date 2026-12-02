@@ -16,7 +16,7 @@ One script, run once. Pulls:
   SNOTEL 637 season       -- USDA AWDB REST          -> snotel_637_season.csv
 
 Figs. 2 and 3 also read two Hyp3-Isce3 GUNW crops in data/gunw_refocused/ (Dec 21 to Jan 14 and
-Jan 14 to Feb 7). We produced those ourselves, so they are staged by hand like the met CSVs.
+Jan 14 to Feb 7). We produced those ourselves, so they are tracked in the repo like the met CSVs.
 
 The GUNW is CMR collection NISAR_L2_GUNW_PROVISIONAL_V1: the analysis product, evaluated as
 delivered. Needs a NASA Earthdata Login (earthaccess + ~/.netrc for CDDIS).

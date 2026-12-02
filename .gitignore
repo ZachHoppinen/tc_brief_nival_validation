@@ -1,9 +1,20 @@
 # inputs + fetched data are gitignored (regenerate via download_paper_data),
-# EXCEPT the on-site met CSVs, which cannot be re-fetched and ARE tracked.
+# EXCEPT the inputs that cannot be re-fetched, which ARE tracked: the on-site met CSVs,
+# the two track-077 GUNW crops from the refocused Jan 14 RSLC, the RSLC amplitude windows
+# of Fig. S1 and the L0B pulse time stamps of Fig. S2.
 data/*
 !data/met/
 data/met/*
 !data/met/*.csv
+!data/gunw_refocused/
+data/gunw_refocused/*
+!data/gunw_refocused/*_077_A_*_crop.h5
+!data/rslc_windows/
+data/rslc_windows/*
+!data/rslc_windows/077_*.npz
+!data/l0b_stamps/
+data/l0b_stamps/*
+!data/l0b_stamps/*.npz
 
 # generated data products (GUNW, DEM, dSWE/dHS NetCDF) -- regenerate with run_paper_workflow.py
 outputs/
@@ -26,5 +37,6 @@ figures/supplement/*
 !figures/supplement/figS3_gunw_refocus.png
 !figures/supplement/figS4_atmospheric_phase.png
 
-# exploratory / one-off analysis scripts
+# exploratory / one-off analysis scripts, and personal notes
 scratch/
+notes/

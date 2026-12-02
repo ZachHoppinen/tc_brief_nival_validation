@@ -38,17 +38,17 @@ GUNW_OPERATIONAL = DATA / "gunw_operational" / (
 
 
 # GUNW crops we produced ourselves from refocused RSLCs, over the lidar domain + 10 km. They
-# cannot be downloaded: copied by hand into data/gunw_refocused/. Figs. 2 and 3 read the two track-077 ones.
+# cannot be downloaded: the two track-077 ones, which Figs. 2 and 3 read, are tracked in data/gunw_refocused/.
 GUNW_REFOCUSED = DATA / "gunw_refocused"
 
 
 # Radar-geometry HH amplitude windows over the AOI, cut from production RSLCs (streamed from
-# ASF) and from our refocused RSLC (on our S3 bucket). Staged by hand in data/rslc_windows/ as
+# ASF) and from our refocused RSLC (on our S3 bucket). Tracked in data/rslc_windows/ as
 # <track>_<date>_{production,refocus}.npz; Fig. S1 reads them.
 RSLC_WINDOWS = DATA / "rslc_windows"
 REFOCUS_EXAMPLE = ("077", "20260114")            # the acquisition Fig. S1 shows as production and as refocused
 REFOCUS_STANDARD = ("20251221", "20260207")      # production RSLCs of the same track averaged as the usual amplitude
-L0B_STAMPS = DATA / "l0b_stamps"                 # pulse time stamps of the track-077 raw (L0B) granules, one npz per granule
+L0B_STAMPS = DATA / "l0b_stamps"                 # pulse time stamps of the track-077 raw (L0B) granules, one npz per granule (tracked)
 STAMPS_FAULTY = L0B_STAMPS / "NISAR_L0_PR_RRSD_010_077_A_156S_20260114T124024_20260114T125436_P05023_F_J_002.npz"
 STAMPS_CLEAN = L0B_STAMPS / "NISAR_L0_PR_RRSD_012_077_A_156S_20260207T124025_20260207T125437_P05023_F_J_002.npz"
 STAMPS_CONTROL = L0B_STAMPS / "NISAR_L0_PR_RRSD_008_077_A_156S_20251221T124023_20251221T125435_P05023_F_J_002.npz"   # Dec 21, a second clean date
@@ -73,7 +73,7 @@ LIDAR_A22 = LIDAR_DIR / "NIVAL_MCS_Lidar_20260222_SD_v01.tif"
 WORLDCOVER = REMOTE_DIR / "worldcover_class_mores.tif"
 MTBS = REMOTE_DIR / "mtbs_severity_mores.tif"           # USFS MTBS burn-severity class (0-6)
 
-# --- on-site met station CSVs (local-only; copied by hand into data/met/, not fetchable) ---
+# --- on-site met station CSVs (not fetchable; tracked in data/met/) ---
 MET_PILOT = MET_DIR / "pilot_weather_clean.csv"          # Pilot Peak high-elev air temp (degF)
 MET_SOIL = MET_DIR / "freeman_minfifteen_clean.csv"      # full Freeman export: air temp + SnoDAR
                                                          # depth + DTC string + SoilVUE + barometer

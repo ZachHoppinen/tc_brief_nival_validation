@@ -48,29 +48,28 @@ python src/nival/run_paper_workflow.py           # download -> process -> stats 
 Start here: `run_paper_workflow.py` runs the five stages in order. Each stage's module also runs on its own:
 
 ```bash
-python src/nival/download_paper_data.py      # 1. fetch remote data: ancillary layers, the track-077 GUNWs and lidar (about 13 GB)
+python src/nival/download_paper_data.py      # 1. fetch remote data: ancillary layers, the track-077 GUNWs and lidar (about 20 GB)
 python src/nival/build_multipair.py          # 2. one dSWE/dHS product per track-077 pair
 python src/nival/paper_stats.py              # 3. every number the manuscript cites -> outputs/paper_stats.md
 python src/nival/paper_figures.py            # 4. the three paper figures -> figures/
 python src/nival/supplement/supplement_figures.py   # 5. figS1, figS2, figS3, figS4
 ```
 
-Everything is fetched fresh from its authoritative source **except** four hand-staged inputs
-that are not distributed anywhere. Copy them in by hand before running; without them the
-workflow stops at the figure that needs them.
+Everything is fetched fresh from its authoritative source **except** four inputs that are
+not distributed anywhere else. They are tracked in this repo (about 230 MB together), so a
+clone already has them:
 
-- `data/met/` (tracked): the on-site Freeman and Pilot Peak station CSVs. Fig. 1 reads them.
-- `data/gunw_refocused/` (not tracked): the Hyp3-Isce3 GUNW crops we formed from the refocused
-  Jan 14 RSLC. Figs. 2, 3, S3 and S4 and Table 1 need the two track-077 ones (Dec 21 to Jan 14
-  and Jan 14 to Feb 7).
-- `data/rslc_windows/` (not tracked): four HH amplitude windows over the AOI cut from the
-  production and refocused RSLCs, `<track>_<date>_{production,refocus}.npz`. Fig. S1 reads them.
-- `data/l0b_stamps/` (not tracked): the pulse time stamps (`UTCtime`, `radarTime`,
-  `rangeLineIndex` of each transmit group) of the Dec 21, Jan 14 and Feb 7 track-077 raw (L0B)
-  granules, one npz per granule named after it. Fig. S2 reads them.
+- `data/met/`: the on-site Freeman and Pilot Peak station CSVs. Fig. 1 reads them.
+- `data/gunw_refocused/`: the two track-077 GUNW crops we formed with Hyp3-Isce3 from the
+  refocused Jan 14 RSLC (Dec 21 to Jan 14 and Jan 14 to Feb 7), cut to the lidar domain plus
+  10 km. Figs. 2, 3, S3 and S4 and Table 1 read them.
+- `data/rslc_windows/`: four HH amplitude windows over the AOI cut from the production and
+  refocused RSLCs, `<track>_<date>_{production,refocus}.npz`. Fig. S1 reads them.
+- `data/l0b_stamps/`: the pulse time stamps (`UTCtime`, `radarTime`, `rangeLineIndex` of each
+  transmit group) of the Dec 21, Jan 14 and Feb 7 track-077 raw (L0B) granules, one npz per
+  granule named after it. Fig. S2 reads them.
 
-`data/` is gitignored except the met CSVs. The three untracked inputs are available from the
-authors on request.
+Everything else under `data/` is gitignored and comes from the download step.
 
 ## Layout
 
