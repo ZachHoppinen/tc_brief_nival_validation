@@ -7,13 +7,12 @@ One script, run once. Pulls:
   Pioneer Fire perimeter  -- NIFC                    -> pioneer_fire_2016.geojson
   WorldCover 2021         -- ESA (AWS)               -> worldcover_class_mores.tif
   MTBS burn severity      -- USFS ImageServer        -> mtbs_severity_mores.tif
-  NAIP aerial basemap     -- USGS ImageServer        -> naip_basemap.png
   NISAR DEM               -- earthaccess (NISAR_DEM)  -> outputs/gunw/dem_subset.tif
   operational L2 GUNW     -- ASF (2.5 GB)            -> data/gunw_operational/
   Figs. 2 and 3 GUNWs     -- ASF (2.3 GB each): every production GUNW of track 077 from
                              Nov 3 to Mar 15         -> data/gunw_operational/
-  Fig. 2 pair lidar       -- NSIDC (0.3 GB each): the flights bracketing every track-077
-                             pair in pairs.py        -> data/lidar/
+  NIVAL lidar, all flights -- NSIDC (0.3 GB each): the twelve snow-depth flights, six of
+                             which bracket the pairs -> data/lidar/
   SNOTEL 637 season       -- USDA AWDB REST          -> snotel_637_season.csv
 
 Figs. 2 and 3 also read two Hyp3-Isce3 GUNW crops in data/gunw_refocused/ (Dec 21 to Jan 14 and
@@ -43,7 +42,6 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # the src/ dir
 from nival import paths   # noqa: E402
-from nival.pairs import on_track   # noqa: E402
 
 AWDB = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1"
 SNOTEL_STATION = "637:ID:SNTL"
@@ -212,13 +210,6 @@ def fetch_mtbs():
     print(f"  wrote {paths.MTBS.name}")
 
 
-def fetch_naip():
-    """USGS NAIP aerial over the study-area frame -> cached png (imported lazily to avoid
-    pulling cartopy/matplotlib when only the other data is wanted)."""
-    from nival import paper_figures
-    paper_figures.fetch_naip(paper_figures.map_frame()["extent"])
-
-
 # ------------------------------ operational GUNW ------------------------------
 def fetch_gunw(dst=None):
     """Download the one GUNW granule named by paths.GUNW_OPERATIONAL, streaming it to disk."""
@@ -319,8 +310,12 @@ def fetch_gunws(tracks=None, last=None):
 
 
 def fetch_pair_lidar():
-    """The two NIVAL snow-depth rasters bracketing every census pair."""
-    dates = sorted({date for pair in on_track(TRACK) for date in pair[3:5]})
+    """Every NIVAL snow-depth raster on NSIDC (twelve flights). Six bracket the track-077 pairs;
+    the lidar against SNOTEL depth comparison reads all twelve."""
+    earthaccess.login()
+    names = [url.split("/")[-1] for g in earthaccess.search_data(short_name="NIVAL_MCS_Lidar", count=200) for url in g.data_links()]
+    dates = sorted({name.split("_")[3] for name in names if name.endswith("_SD_v01.tif")})
+    print(f"  {len(dates)} snow-depth flights on NSIDC")
     for date in dates:
         fetch_nsidc("NIVAL_MCS_Lidar", [date, "SD", ".tif"], lidar_file(date))
 
@@ -383,13 +378,11 @@ def main():
     fetch_dem()
     print("MTBS burn severity (USFS)...")
     fetch_mtbs()
-    print("NAIP aerial basemap (USGS)...")
-    fetch_naip()
     print("operational L2 GUNW (ASF)...")
     fetch_gunw()
     print(f"operational GUNWs for the track-{TRACK} pairs of Figs. 2 and 3 (ASF)...")
     fetch_gunws(tracks=(TRACK,), last=paths.FIG3_LAST)
-    print(f"NIVAL lidar snow depth for the track-{TRACK} pairs (NSIDC)...")
+    print("NIVAL lidar snow depth, every flight (NSIDC)...")
     fetch_pair_lidar()
     print("SNOTEL 637 season depth + SWE...")
     fetch_snotel_season()

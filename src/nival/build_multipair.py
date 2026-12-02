@@ -20,6 +20,8 @@ PRODUCTS = paths.OUTPUTS / "retrieval_multipair"
 
 def main():
     for pair in on_track(TRACK):
+        if pair[2] > paths.FIG3_LAST:                # the paper stops at peak SWE; later pairs are not fetched
+            continue
         out = PRODUCTS / f"{label(pair)}.nc"
         if out.exists():
             print(f"  skip (exists): {out.relative_to(paths.ROOT)}")

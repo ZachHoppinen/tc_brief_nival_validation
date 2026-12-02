@@ -1,4 +1,5 @@
-"""Fetch what the supplement needs beyond the main paper's data, fresh, into data/.
+"""Fetch the SNOTEL snow temperature profile the retired wetness census reads (old/table_s1_pair_census.py),
+fresh, into data/. The paper pipeline no longer needs it, so run_paper_workflow.py does not call this.
 
   SNOTEL 637 snow temperature profile -- USDA AWDB REST, no login: hourly PTEMP at every
                                          sensor height        -> remote/snotel_637_ptemp.csv.gz

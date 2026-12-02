@@ -30,7 +30,7 @@ python -c "import isce3, snaphu, nisar.workflows.unwrap, nisar_pytools.utils.loc
 ## Credentials
 
 The fresh downloads need this auth file in your home directory (public sources -- SNOTEL,
-WorldCover, MTBS, NAIP, Pioneer Fire -- need nothing):
+WorldCover, MTBS, Pioneer Fire -- need nothing):
 
 - **`~/.netrc`** -- NASA Earthdata Login; covers earthaccess (NIVAL lidar, the GUNW)
   and CDDIS (IONEX ionosphere). One line, then `chmod 600 ~/.netrc`:
@@ -55,11 +55,22 @@ python src/nival/paper_figures.py            # 4. the three paper figures -> fig
 python src/nival/supplement/supplement_figures.py   # 5. figS1, figS2, figS3, figS4
 ```
 
-Everything is fetched fresh from its authoritative source **except** three hand-staged inputs
-that are not distributed anywhere: the on-site met CSVs under `data/met/` (tracked), and the
-Hyp3-Isce3 GUNW crops under `data/gunw_refocused/` (not tracked: copy them in by hand; Figs. 2
-and 3 need the two track-077 ones), and the two RSLC amplitude windows Fig. S1 compares, under
-`data/rslc_windows/` (not tracked). `data/` is gitignored except the met CSVs.
+Everything is fetched fresh from its authoritative source **except** four hand-staged inputs
+that are not distributed anywhere. Copy them in by hand before running; without them the
+workflow stops at the figure that needs them.
+
+- `data/met/` (tracked): the on-site Freeman and Pilot Peak station CSVs. Fig. 1 reads them.
+- `data/gunw_refocused/` (not tracked): the Hyp3-Isce3 GUNW crops we formed from the refocused
+  Jan 14 RSLC. Figs. 2, 3, S3 and S4 and Table 1 need the two track-077 ones (Dec 21 to Jan 14
+  and Jan 14 to Feb 7).
+- `data/rslc_windows/` (not tracked): four HH amplitude windows over the AOI cut from the
+  production and refocused RSLCs, `<track>_<date>_{production,refocus}.npz`. Fig. S1 reads them.
+- `data/l0b_stamps/` (not tracked): the pulse time stamps (`UTCtime`, `radarTime`,
+  `rangeLineIndex` of each transmit group) of the Dec 21, Jan 14 and Feb 7 track-077 raw (L0B)
+  granules, one npz per granule named after it. Fig. S2 reads them.
+
+`data/` is gitignored except the met CSVs. The three untracked inputs are available from the
+authors on request.
 
 ## Layout
 
@@ -73,8 +84,8 @@ src/nival/
   build_multipair.py      RUN: that product for every track-077 pair -> outputs/retrieval_multipair/
   paper_stats.py          RUN: products -> outputs/paper_stats.md
   paper_figures.py        RUN: the three paper figures (plus draw helpers, met readers, study-area map)
-  supplement/             download_supplement_data.py (RUN: SNOTEL temperature profile),
-                          supplement_figures.py (RUN: figS1, figS2, figS3, figS4), wetness.py
+  supplement/             supplement_figures.py (RUN: figS1, figS2, figS3, figS4), remove_extra_stamps.py,
+                          wetness.py and download_supplement_data.py (only the retired pair census needs these two)
 old/       retired code and figures: the single-pair results figure, the pair census table, the 20 m unwrap
            and the 20 m Fig. 3, the all-track timeline, press figures
 outputs/   paper_stats.md, table_s2.tex (the Supplement's Table S1), retrieval/dswe_dhs_operational.nc (the

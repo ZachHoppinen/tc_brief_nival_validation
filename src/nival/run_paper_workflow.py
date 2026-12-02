@@ -1,15 +1,14 @@
 """START HERE. The whole paper pipeline in one script: download, process, stats, figures,
 supplement.
 
-  1. download   download_paper_data.main()   lidar, SNOTEL, IONEX, fire, WorldCover, DEM, MTBS, NAIP, the
+  1. download   download_paper_data.main()   lidar, SNOTEL, IONEX, fire, WorldCover, DEM, MTBS, the
                                              operational L2 GUNW of the Feb 7 to Feb 19 pair, and for Figs. 2 and 3 every
                                              track-077 GUNW from Nov 3 to Mar 15 with its lidar flights -> data/
   2. process    retrieval.build_product()    GUNW 80 m phase + lidar -> outputs/retrieval/dswe_dhs_operational.nc
                 build_multipair.main()       the same product for every track-077 pair -> outputs/retrieval_multipair/
   3. stats      paper_stats.write_report()   every number the manuscript cites -> outputs/paper_stats.md
   4. figures    paper_figures.*_figure()     the three paper figures -> figures/
-  5. supplement download_supplement_data.main()  SNOTEL temperature profile -> data/
-                supplement_figures.main()    figS1 to figS4 -> figures/supplement/
+  5. supplement supplement_figures.main()    figS1 to figS4 -> figures/supplement/
 
 The interferograms are the operational L2 GUNWs as delivered by ASF
 (NISAR_L2_GUNW_PROVISIONAL_V1, PGE R05.02.3), except for the pairs we produced ourselves with
@@ -29,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # the src/ dir
 from nival import (build_multipair, download_paper_data, paper_figures, paper_stats,   # noqa: E402
                    paths, retrieval)
-from nival.supplement import download_supplement_data, supplement_figures   # noqa: E402
+from nival.supplement import supplement_figures   # noqa: E402
 
 if __name__ == "__main__":
     print("=== 1/5 download ===")
@@ -47,6 +46,5 @@ if __name__ == "__main__":
     paper_figures.swe_timeline_figure()    # fig2_pair_timeline.png, fig3_season_totals.png
 
     print("=== 5/5 supplement ===")
-    download_supplement_data.main()        # SNOTEL temperature profile
     supplement_figures.main()              # figS1, figS2, figS3, figS4
     print(f"done -> {paths.OUTPUTS} and {paths.FIGURES_DIR}")
