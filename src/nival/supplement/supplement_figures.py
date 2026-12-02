@@ -1,6 +1,5 @@
-"""Supplement assets for the track-077 pair census.
+"""Supplement figures.
 
-  table_s1.tex   the seven candidate pairs on track 077, with their perpendicular baselines
   figS1          production against refocused RSLC amplitude for one acquisition, on the Fig. 1 map
   figS2          the extra pulse time stamps in the Jan 14 raw data and the row shift that corrects them
   figS3          coherence and unwrapped phase of the two Jan 14 pairs, production against refocused GUNW
@@ -9,7 +8,7 @@
   (fig_layover_shadow is kept but is not in the supplement)
 
 Everything the paper depends on is built from tracked code: the pair list comes from
-nival.pairs and the wetness from nival.supplement.wetness, not from scratch.
+nival.pairs, not from scratch.
 
     conda run -n nival python src/nival/supplement/supplement_figures.py
 """
@@ -26,10 +25,8 @@ import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # the src/ dir
 from nival import paths, retrieval   # noqa: E402
-from nival.supplement import wetness   # noqa: E402
-from nival.build_multipair import PRODUCTS   # noqa: E402
-from nival.pairs import ANALYSED, label, on_track   # noqa: E402
-from nival.paper_figures import LIDAR_OUTLINE_C, _snotel_swe, _swe_change   # noqa: E402
+from nival.pairs import on_track   # noqa: E402
+from nival.paper_figures import LIDAR_OUTLINE_C   # noqa: E402
 
 OUT = paths.FIGURES_DIR / "supplement"
 DENS = retrieval.SNOW_DENSITY / retrieval.WATER_DENSITY
@@ -52,69 +49,6 @@ def _perpendicular_baseline(pair, product):
         baseline = _interpolate_3d_to_2d(cube["perpendicularBaseline"][:], cube["heightAboveEllipsoid"][:],
                                          cube["yCoordinates"][:], cube["xCoordinates"][:], product["elevation"])
     return np.asarray(baseline)
-
-
-def census(track="077"):
-    """One row per candidate pair: interval, baseline, coherence, wetness, accumulation, r."""
-    rep = pd.read_csv(paths.OUTPUTS / "multipair_stats.csv").set_index("pair") \
-        if (paths.OUTPUTS / "multipair_stats.csv").exists() else None
-    wet_ends = wetness.acquisition_table().set_index(["pair", "end"])
-    from nival.download_paper_data import pair_gunw
-    swe = _snotel_swe()
-    rows = []
-    for pair in on_track(track):
-        t, ref, sec = pair[0], pair[1], pair[2]
-        name = f"{t} {ref[4:]}-{sec[4:]}"
-        path = PRODUCTS / f"{label(pair)}.nc"
-        if not path.exists():
-            continue
-        ds = xr.open_dataset(path)
-        # NISAR SWE change as the pair timeline draws it: ionosphere and troposphere screens removed, referenced to SNOTEL 637
-        dswe, xs, ys, _, _ = _swe_change(pair_gunw(pair), ref, sec, swe)
-        assert np.allclose(ds.x.values, xs) and np.allclose(ds.y.values, ys), "NISAR and lidar maps share one grid"
-        dhs = ds["dhs"].values
-        good = np.isfinite(dswe) & np.isfinite(dhs)
-        days = (pd.Timestamp(sec) - pd.Timestamp(ref)).days
-        bperp = _perpendicular_baseline(pair, ds)
-        print(f"  {name}: perpendicular baseline min {np.nanmin(bperp):+.1f} mean {np.nanmean(bperp):+.1f} "
-              f"max {np.nanmax(bperp):+.1f} m over {int(np.isfinite(bperp).sum())} of {bperp.size} pixels")
-        rows.append(dict(
-            name=name, key=label(pair), lab=f"{nice(ref)}--{nice(sec)}", days=days,
-            bperp_m=float(np.nanmean(bperp)),
-            coh=float(np.nanmedian(ds["coherence"].values)),
-            r=float(np.corrcoef(dhs[good], dswe[good])[0, 1]),
-            dhs_cm=float(np.nanmean(dhs[good]) * 100),
-            dswe_mm=(swe.get(pd.Timestamp(sec), np.nan) - swe.get(pd.Timestamp(ref), np.nan)) * 1000,
-            snotel_ref=wet_ends.loc[(name, "ref"), "snotel_top_c"],
-            snotel_sec=wet_ends.loc[(name, "sec"), "snotel_top_c"],
-            freeman_ref=wet_ends.loc[(name, "ref"), "freeman_top_c"],
-            freeman_sec=wet_ends.loc[(name, "sec"), "freeman_top_c"],
-            wet_ref=bool(wet_ends.loc[(name, "ref"), "wet"]),
-            wet_sec=bool(wet_ends.loc[(name, "sec"), "wet"]),
-            wet=bool(wet_ends.loc[(name, "ref"), "wet"] or wet_ends.loc[(name, "sec"), "wet"]),
-            analysed=(pair[:3] == ANALYSED)))
-    return pd.DataFrame(rows)      # on_track() already returns them in date order
-
-
-def table_s1(frame):
-    """One column naming which acquisition was wet, rather than four temperature columns."""
-    def wet_at(x):
-        return {(True, True): "both", (True, False): "first",
-                (False, True): "second", (False, False): "--"}[(x["wet_ref"], x["wet_sec"])]
-
-    lines = [r"\begin{tabular}{lrrrlrr}", r"\hline",
-             r"Pair & $\Delta t$ (d) & $B_\perp$ (m) & $\bar{\gamma}$ & wet at & $\Delta$SWE (mm) & $r$ \\",
-             r"\hline"]
-    for _, x in frame.iterrows():
-        bold = r"\textbf{" if x["analysed"] else ""
-        end = "}" if bold else ""
-        lines.append(f"{bold}{x['lab']}{end} & {x['days']} & ${x['bperp_m']:+.0f}$ & {x['coh']:.2f} & "
-                     f"{wet_at(x)} & ${x['dswe_mm']:+.0f}$ & ${x['r']:+.2f}$ \\\\")
-    lines += [r"\hline", r"\end{tabular}"]
-    out = paths.OUTPUTS / "table_s1.tex"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(lines) + "\n")
-    print(f"wrote {out}")
 
 
 def _save(fig, name):
@@ -474,15 +408,11 @@ def fig_stamp_fix():
 
 
 def main():
-    """Build the pair census and its table, then the four supplement figures."""
-    frame = census()
-    print(f"{len(frame)} track-077 pairs; {int((~frame.wet).sum())} dry at both stations")
-    print(frame[["lab", "days", "coh", "r", "wet", "analysed"]].to_string(index=False))
-    table_s1(frame)
-    fig_rslc_refocus()
-    fig_atmosphere()
-    fig_layover_shadow()
-    fig_stamp_fix()
+    """The four supplement figures, in the order the Supplement shows them."""
+    fig_rslc_refocus()       # Fig. S1
+    fig_stamp_fix()          # Fig. S2
+    fig_gunw_refocus()       # Fig. S3
+    fig_atmosphere()         # Fig. S4
 
 
 if __name__ == "__main__":

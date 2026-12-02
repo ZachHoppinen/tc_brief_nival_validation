@@ -1,8 +1,7 @@
 """Every figure-side piece of the TC brief communication, in one module.
 
   context_figure()  -> fig1_context.png : study-area map, then season-long snow depth + snowpack temp
-  results_figure()  -> fig2_results.png : scene dSWE/dHS maps + density hexbin
-  swe_timeline_figure() -> fig3a_pair_timeline.png, fig3b_season_totals.png : SWE change per pair with SNOTEL and lidar; season totals
+  swe_timeline_figure() -> fig2_pair_timeline.png, fig3_season_totals.png : SWE change per pair with SNOTEL and lidar; season totals
 
 Laid out top to bottom as: the map draw helpers and shared colour caps, the met-series
 readers and panel builders, the study-area map, then the three figures. paper_stats and
@@ -98,6 +97,11 @@ def density_fit(ax, depth_m, swe_mm, loc, fontsize=9):
             label=f"Implied {slope:.0f} kg m$^{{-3}}$ density")
     ax.legend(loc=loc, fontsize=fontsize, framealpha=0.9)
     return slope, intercept
+
+
+# One set of text sizes for the three paper figures. Each is drawn 12 in wide and printed 18 cm wide
+# (x0.59), so these print at about 6.8 pt (ticks, legends), 7.7 pt (labels, titles) and 8.3 pt (panel letters).
+FS_TICK, FS_LABEL, FS_LEGEND, FS_LETTER = 11.5, 13.0, 11.5, 14.0
 
 
 def panel_letter(ax, letter, fontsize=12):
@@ -400,7 +404,7 @@ def panel_swe(ax, data, mark_acq=False):
                       loc="lower right", fontsize=9, framealpha=0.9)
 
 
-def panel_snowpack_temperature(ax, data, mark_acq=False):
+def panel_snowpack_temperature(ax, data, mark_acq=False, legend_size=9, label_size=10):
     ax.grid(False)
     times, heights, temperature, surface, timestamps = data["thermo"]
     # linear scale over the cold range: 98% of the pack sits at or below freezing, and a
@@ -415,11 +419,11 @@ def panel_snowpack_temperature(ax, data, mark_acq=False):
     handles, labels = ax.get_legend_handles_labels()
     if mark_acq:
         handles += acq_legend_handles(); labels += ["NISAR", "Lidar"]
-    ax.legend(handles, labels, loc="upper left", fontsize=9, framealpha=0.9, handlelength=2.8)
+    ax.legend(handles, labels, loc="upper left", fontsize=legend_size, framealpha=0.9, handlelength=2.8)
     cax = inset_axes(ax, width="1.8%", height="100%", loc="lower left",
                      bbox_to_anchor=(1.015, 0, 1, 1), bbox_transform=ax.transAxes, borderpad=0)
     colorbar = ax.figure.colorbar(mesh, cax=cax, extend="both", ticks=[-8, -6, -4, -2, 0])
-    colorbar.set_label("Snow Temp (°C)", fontsize=10)
+    colorbar.set_label("Snow Temp (°C)", fontsize=label_size)
 
 
 def panel_soil(ax, data):
@@ -629,9 +633,9 @@ def idaho_locator(ax):
             x, y = polygon.exterior.xy
             ax.fill(x, y, fc="0.82", ec="0.5", lw=0.8, alpha=0.9)        # light-grey state shape, no surrounding box
     import matplotlib.patheffects as patheffects
-    ax.plot(*MORES_LL, "o", color="white", mec="k", mew=0.6, ms=7, zorder=5)   # white, as the SNOTEL star on the map
+    ax.plot(*MORES_LL, "o", color="white", mec="k", mew=0.6, ms=5, zorder=5)   # white, as the SNOTEL star on the map
     ax.annotate("Mores Ck", MORES_LL, textcoords="offset points", xytext=(7, -2),
-                fontsize=7, color="white", fontweight="bold",
+                fontsize=7.5, color="white", fontweight="bold",
                 path_effects=[patheffects.withStroke(linewidth=1.5, foreground="k")])   # dark edge, to read on grey
     ax.set_aspect(1 / np.cos(np.radians(45)))
     ax.set_xticks([]); ax.set_yticks([])
@@ -659,33 +663,33 @@ def study_area(ax):
     land = LinearSegmentedColormap.from_list("terrain_land", plt.cm.terrain(np.linspace(0.36, 1.0, 256)))
     base = ax.imshow(elevation, extent=extent, origin="upper", cmap=land, zorder=0)
     colorbar = ax.figure.colorbar(base, cax=ax.inset_axes([1.02, 0.2, 0.025, 0.6]))
-    colorbar.set_label("Elevation (m)", fontsize=13); colorbar.ax.tick_params(labelsize=11)
+    colorbar.set_label("Elevation (m)", fontsize=FS_LABEL); colorbar.ax.tick_params(labelsize=FS_TICK)
 
     lo, hi = np.nanpercentile(elevation, [1, 99])
     levels = np.arange(np.ceil(lo / 100) * 100, hi, 100)
     ax.contour(elevation, levels=levels, extent=extent, origin="upper", colors="0.2", linewidths=0.6, alpha=0.4)
     ax.contour(lidar_mask, levels=[0.5], extent=lidar_extent, origin="upper", colors=LIDAR_OUTLINE_C, linewidths=2.6)
 
-    ax.plot(snotel_x, snotel_y, "*", color="white", mec="k", mew=1.2, ms=22, zorder=6)
-    ax.annotate("SNOTEL 637\n(Mores Ck Summit)", (snotel_x, snotel_y), textcoords="offset points",
-                xytext=(10, 6), fontsize=12, fontweight="bold", color="k")
+    ax.plot(snotel_x, snotel_y, "*", color="white", mec="k", mew=1.0, ms=16, zorder=6)
+    ax.annotate("SNOTEL 637", (snotel_x, snotel_y), textcoords="offset points",
+                xytext=(-10, 0), ha="right", va="center", fontsize=FS_TICK, fontweight="bold", color="k")
     for lon, lat, label in MET_STATIONS:
         x, y = to_utm(lon, lat)
-        ax.plot(x, y, "^", color=MET_C, mec="k", mew=1.2, ms=13, zorder=6)
-        ax.annotate(label, (x, y), textcoords="offset points", xytext=(9, 4), fontsize=11,
+        ax.plot(x, y, "^", color=MET_C, mec="k", mew=1.0, ms=10, zorder=6)
+        ax.annotate(label, (x, y), textcoords="offset points", xytext=(7, 3), fontsize=FS_TICK,
                     fontweight="bold", color="k")
 
     # Fig. 1's map is its largest panel, so its axis text is set larger than the default
-    ax.xaxis.label.set_size(13); ax.yaxis.label.set_size(13)
-    ax.tick_params(labelsize=11)
+    ax.xaxis.label.set_size(FS_LABEL); ax.yaxis.label.set_size(FS_LABEL)
+    ax.tick_params(labelsize=FS_TICK)
 
-    legend = [Line2D([], [], marker="*", color="none", mfc="white", mec="k", ms=15, label="SNOTEL 637"),
+    legend = [Line2D([], [], marker="*", color="none", mfc="white", mec="k", ms=12, label="SNOTEL 637"),
               Line2D([], [], color=LIDAR_OUTLINE_C, lw=2.6, label="Lidar Coverage"),
-              Line2D([], [], marker="^", color="none", mfc=MET_C, mec="k", ms=11, label="met station")]
-    ax.legend(handles=legend, loc="lower right", fontsize=12, framealpha=0.9)
+              Line2D([], [], marker="^", color="none", mfc=MET_C, mec="k", ms=9, label="met station")]
+    ax.legend(handles=legend, loc="lower right", fontsize=FS_LEGEND, framealpha=0.9)
 
-    idaho_locator(ax.inset_axes([0.01, 0.755, 0.235, 0.235]))
-    flight_az, look_az, incidence = sar_geometry_inset(ax, [0.012, 0.012, 0.257, 0.295], scale=0.95)
+    idaho_locator(ax.inset_axes([0.01, 0.72, 0.27, 0.27]))
+    flight_az, look_az, incidence = sar_geometry_inset(ax, [0.012, 0.012, 0.31, 0.353], scale=0.75)
     print(f"SAR geometry: flight {flight_az:.0f}, look {look_az:.0f}, incidence {incidence:.0f} deg (ASC 077)")
 
 
@@ -720,22 +724,25 @@ def lidar_at_snotel(date, half_width_m=5.0):
 
 
 def context_figure():
-    """Study-area map on top; beneath it, across the whole season, snow depth at SNOTEL 637
+    """Study-area map on the left; to its right, across the whole season, snow depth at SNOTEL 637
     with the lidar depth at the station on each flight, and the Freeman snowpack temperature.
-    Every track-077 acquisition and lidar flight of Fig. 3 is marked on both."""
-    plt.rcParams.update({"font.size": 11, "axes.titlesize": 12.5, "axes.titleweight": "bold"})
+    The six track-077 acquisitions and six lidar flights of the lidar-matched pairs are marked on both."""
+    plt.rcParams.update({"font.size": FS_TICK, "axes.titlesize": FS_LABEL, "axes.labelsize": FS_LABEL,
+                         "xtick.labelsize": FS_TICK, "ytick.labelsize": FS_TICK, "axes.titleweight": "bold"})
     start, end = season_span()
-    # the acquisitions of Fig. 3: track-077 dates, and the lidar flights paired with them
-    pairs = [g for g in local_gunws() if g[0] == TRACK and g[2] <= paths.FIG3_LAST]
-    nisar_dates = sorted({pd.Timestamp(d).date() for g in pairs for d in g[1:3]})
-    flights = sorted({d for p in PAIRS if p[0] == TRACK and p[2] <= paths.FIG3_LAST for d in p[3:5]})
+    # the track-077 pairs the paper compares with lidar: the Dec 3 flight has no matched pair, so its pair is left out as in Fig. 2
+    used = [p for p in PAIRS if p[0] == TRACK and p[2] <= paths.FIG3_LAST and p[3] != "20251203"]
+    # the six NISAR acquisitions and the six lidar flights of those pairs
+    nisar_dates = sorted({pd.Timestamp(d).date() for p in used for d in p[1:3]})
+    flights = sorted({d for p in used for d in p[3:5]})
     lidar_dates = [pd.Timestamp(d).date() for d in flights]
 
-    fig = plt.figure(figsize=(10, 17.6))
-    gs = fig.add_gridspec(3, 1, height_ratios=[10.6, 3.1, 3.1], hspace=0.24)   # room for the map's axis label and the pair label
-    ax_map = fig.add_subplot(gs[0])
-    ax_depth = fig.add_subplot(gs[1])
-    ax_temp = fig.add_subplot(gs[2], sharex=ax_depth)
+    # a wide layout that fills the page width: the map on the left, the two time series stacked on the right
+    fig = plt.figure(figsize=(12, 5.7))
+    gs = fig.add_gridspec(2, 2, width_ratios=[0.86, 0.9], hspace=0.36, wspace=0.50)
+    ax_map = fig.add_subplot(gs[:, 0])
+    ax_depth = fig.add_subplot(gs[0, 1])
+    ax_temp = fig.add_subplot(gs[1, 1], sharex=ax_depth)
 
     study_area(ax=ax_map)                                      # the existing map, drawn into our axis
 
@@ -752,133 +759,41 @@ def context_figure():
     for d, value in zip(flights, lidar_depth):
         print(f"  lidar at SNOTEL {d}: {value:.2f} m | station {station_depth.get(pd.Timestamp(d), np.nan):.2f} m")
     ax_depth.fill_between(station_depth.index, station_depth.values, 0, color="#4c8cbf", alpha=0.20)
-    ax_depth.plot(station_depth.index, station_depth.values, color="#1f6aa5", lw=2.6, zorder=3, label="SNOTEL 637")
-    ax_depth.plot(lidar_dates, lidar_depth, "D", color=LIDAR_COLOR, mec="k", mew=0.9, ms=9, zorder=4,
+    ax_depth.plot(station_depth.index, station_depth.values, color="#1f6aa5", lw=2.0, zorder=3, label="SNOTEL 637")
+    ax_depth.plot(lidar_dates, lidar_depth, "D", color=LIDAR_COLOR, mec="k", mew=0.8, ms=7, zorder=4,
                   label="Lidar at SNOTEL")
-    ax_depth.set_ylabel("Snow Depth (m)"); ax_depth.set_ylim(0, None)
+    ax_depth.set_ylabel("Snow Depth (m)"); ax_depth.set_ylim(0, 1.45 * float(station_depth.max()))   # headroom for the legend
     ax_depth.set_title("Snow Depth at SNOTEL 637", loc="left")
     handles, labels = ax_depth.get_legend_handles_labels()
     extra = acq_legend_handles()
     ax_depth.legend(handles + extra, labels + [h.get_label() for h in extra], loc="upper left",
-                    fontsize=9, framealpha=0.9)
+                    fontsize=FS_LEGEND, framealpha=0.9, ncol=2, columnspacing=1.0, borderaxespad=0.3)
     mark_acquisitions(ax_depth, nisar=nisar_dates, lidar=lidar_dates)
 
     # Freeman snowpack temperature through the same season
-    panel_snowpack_temperature(ax_temp, dict(thermo=snowpack_thermograph(start, end)), mark_acq=False)
+    panel_snowpack_temperature(ax_temp, dict(thermo=snowpack_thermograph(start, end)), mark_acq=False,
+                               legend_size=FS_LEGEND, label_size=FS_LABEL)
     mark_acquisitions(ax_temp, nisar=nisar_dates, lidar=lidar_dates)
-
+    ax_temp.set_title("Freeman Snow Temperature", loc="left")     # short enough to clear the panel letter
 
     # shared date axis across the season
     ax_temp.set_xlim(start, end)
     ax_temp.xaxis.set_major_locator(mdates.MonthLocator())
-    ax_temp.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
-    ax_temp.set_xlabel("date")
+    ax_temp.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%Y"))
+    ax_temp.set_xlabel("")
     plt.setp(ax_depth.get_xticklabels(), visible=False)
 
     # panel letters, matching the caption
     for ax, letter in ((ax_map, "a"), (ax_depth, "b"), (ax_temp, "c")):
-        panel_letter(ax, letter, fontsize=14)
+        panel_letter(ax, letter, fontsize=FS_LETTER)
 
     out = paths.FIGURES_DIR / "fig1_context.png"
-    paths.FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    _save_print(fig, out, 12)
-    print("saved ->", out)
-
-
-# =============================== figure 2: results ===============================
-def _draw_map(ax, field, valid, elev, shade, caps, extent, posting, frame, contour_index, title, left=True):
-    """One map in the shared Fig. 1 frame: hillshade and contours where `shade`, the field on
-    top where `valid`, and the lidar footprint outlined. `extent` is the UTM extent of the
-    arrays. Returns the field image for its colour bar."""
-    cmap = cmocean.cm.ice.copy(); cmap.set_bad("none")         # nodata shows whatever is beneath
-    setup_map_axes(ax, frame)                                  # Fig. 1 projection + bounds
-    ax.set_facecolor("white")
-    finite_elev = np.isfinite(elev)
-    hillshade = LS.hillshade(np.where(finite_elev, elev, np.nanmedian(elev[finite_elev])),
-                             vert_exag=1.5, dx=posting, dy=posting)
-    ax.imshow(np.where(shade, hillshade, np.nan), extent=extent, cmap="gray", vmin=0, vmax=1, origin="upper")
-    lo, hi = np.nanpercentile(elev[finite_elev], [2, 98])
-    levels = np.arange(np.ceil(lo / contour_index) * contour_index, hi, contour_index)
-    add_contours(ax, np.where(shade, elev, np.nan), extent, levels, contour_index * 5)
-    image = ax.imshow(np.where(valid, field, np.nan), extent=extent, cmap=cmap,
-                      vmin=caps[0], vmax=caps[1], alpha=0.85, origin="upper")
-    # the lidar coverage outline, drawn as in Fig. 1
-    ax.contour(frame["lidar_mask"], levels=[0.5], extent=frame["lidar_extent"], origin="upper",
-               colors=LIDAR_OUTLINE_C, linewidths=2.6)
-    ax.set_title(title, fontsize=13)
-    if not left:                                               # the right map shares the left one's northing axis
-        ax.set_ylabel(""); ax.set_yticklabels([])
-    return image
-
-
-TITLE_PAD = 22          # points between a Fig. 2 panel and its title: room for a line of dates
-
-
-def results_figure():
-    """Maps + density hexbin, all three panels on the delivered 80 m operational product."""
-    product = retrieval.load_product()
-    dswe, dhs, coh, elev = product["dswe"], product["dhs"], product["coherence"], product["elevation"]
-    posting = float(abs(product["xs"][1] - product["xs"][0]))   # grid posting (m), from the product
-
-    dswe = dswe * 1000                                         # metres -> mm, the unit NISAR SWE is shown in
-    common = np.isfinite(dswe) & np.isfinite(dhs)
-    r_all = np.corrcoef(dswe[common], dhs[common])[0, 1]
-    high = common & (coh > 0.5)
-    r_high = np.corrcoef(dswe[high], dhs[high])[0, 1]
-    xlim = np.nanpercentile(dhs[common], [0.5, 99.5])
-    ylim = np.nanpercentile(dswe[common], [0.5, 99.5])
-    print(f"all r={r_all:.2f} n={int(common.sum())}; high-coh r={r_high:.2f} n={int(high.sum())}")
-
-    # every panel on one grid: the maps read the same 80 m arrays the scatter does, drawn
-    # north-up in the Fig. 1 map frame. xs / ys are pixel centres, so the raster's outer
-    # edge sits half a posting beyond them.
-    frame = map_frame()
-    xs, ys = product["xs"], product["ys"]
-    extent = [xs.min() - posting / 2, xs.max() + posting / 2, ys.min() - posting / 2, ys.max() + posting / 2]
-    frame_aspect = (frame["extent"][3] - frame["extent"][2]) / (frame["extent"][1] - frame["extent"][0])
-
-    # headline layout: two prominent maps + a compact density panel, packed tight by
-    # constrained_layout so colorbars and labels never collide
-    plt.rcParams.update({"font.size": 12, "axes.titlesize": 13, "axes.titleweight": "bold"})
-    fig = plt.figure(figsize=(14, 5.4), constrained_layout=True)
-    fig.get_layout_engine().set(wspace=0.07)                   # air between a map's colour bar label and the next panel's axis label
-    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1])
-    ax_sdswe, ax_sdhs, ax_hall = fig.add_subplot(gs[0]), fig.add_subplot(gs[1]), fig.add_subplot(gs[2])
-
-    # NISAR fills the frame wherever it has a value; the lidar covers only its footprint, so
-    # the hillshade carries the rest of that panel
-    has_dswe = np.isfinite(dswe)
-    img_dswe = _draw_map(ax_sdswe, dswe, has_dswe, elev, has_dswe, (DSWE_VMIN * 1000, DSWE_VMAX * 1000), extent,
-                         posting, frame, 100, SWE_CHANGE)
-    img_dhs = _draw_map(ax_sdhs, dhs, common, elev, np.isfinite(elev), (DHS_VMIN, DHS_VMAX), extent,
-                        posting, frame, 100, DEPTH_CHANGE, left=False)
-
-    # the dates each map spans, in lighter type between its title and the map
-    span = lambda a, b: (f"{pd.Timestamp(a):%b} {pd.Timestamp(a).day} to {pd.Timestamp(b):%b} {pd.Timestamp(b).day}, "
-                         f"{pd.Timestamp(b).year}")
-    for ax, (first, second) in ((ax_sdswe, (paths.NISAR_A, paths.NISAR_B)), (ax_sdhs, paths.LIDAR_DATES)):
-        ax.set_title(ax.get_title(), fontsize=13, pad=TITLE_PAD)
-        ax.text(0.5, 1.012, span(first, second), transform=ax.transAxes, ha="center", va="bottom", fontsize=11)
-
-    # density of NISAR dSWE against NIVAL dHS, in the scatter style Fig. 3 shares
-    hb = density_scatter(ax_hall, dhs, dswe, (xlim[0], xlim[1], ylim[0], ylim[1]))
-    density_fit(ax_hall, dhs, dswe, "upper left")
-    ax_hall.set_box_aspect(frame_aspect)                      # same box shape as the maps -> equal heights
-    ax_hall.set_xlabel(DEPTH_CHANGE_LABEL); ax_hall.set_ylabel(SWE_CHANGE_LABEL)
-    ax_hall.set_title(ax_hall.get_title(), pad=TITLE_PAD)      # level with the two map titles
-
-    # colorbars attached to each panel; constrained_layout keeps them snug and overlap-free
-    fig.colorbar(img_dswe, ax=ax_sdswe, fraction=0.05, pad=0.02).set_label(SWE_CHANGE_LABEL)
-    fig.colorbar(img_dhs, ax=ax_sdhs, fraction=0.05, pad=0.02).set_label(DEPTH_CHANGE_LABEL)
-    count_colorbar(fig.colorbar(hb, ax=ax_hall, fraction=0.05, pad=0.02))
-
-    out = paths.FIGURES_DIR / "fig2_results.png"
     paths.FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     _save_print(fig, out, 18)
     print("saved ->", out)
 
 
-# =============================== figure 3: SWE timeline ===============================
+# =============================== figures 2 and 3: SWE timeline and season totals ===============================
 OURS_COLOR = "#e66100"         # marks the GUNWs we produced with Hyp3-Isce3
 SWE_LIM_MM = 200.0             # timeline colour limit, either side of zero
 LIDAR_LIM_M = 1.0              # timeline lidar depth-change colour limit, either side of zero
@@ -1385,7 +1300,7 @@ def timeline_figure(out, tracks=None, last=None, lidar_row=False, to_peak=False,
 
 
 def swe_timeline_figure():
-    """Fig. 3, split in two as a test: the pair timeline here, the season totals in
+    """Figs. 2 and 3: the pair timeline (Fig. 2) here, the season totals (Fig. 3) in
     _season_totals_figure(), which this calls with the summed NISAR SWE change.
 
     Top row, the NISAR SWE change of every track 077 pair from Nov 3 to Mar 15: the maps are
@@ -1505,9 +1420,9 @@ def swe_timeline_figure():
     ax_swe.set_xticks([day("2025-12-01"), day("2026-01-01"), day("2026-02-01"), day("2026-03-01")])
     ax_swe.set_xticklabels(["", "Jan 2026", "", "Mar 2026"])
     ax_swe.tick_params(axis="x", direction="in", pad=-12.5)
-    ax_swe.set_ylabel("SNOTEL 637\nSWE (mm)", fontsize=9.5)   # the month ticks need no axis label
+    ax_swe.set_ylabel("SNOTEL 637\nSWE (mm)", fontsize=FS_TICK)   # the month ticks need no axis label
     ax_swe.set_yticks([0, 150, 300])
-    ax_swe.tick_params(labelsize=9.5)
+    ax_swe.tick_params(labelsize=FS_TICK)
     ax_swe.grid(axis="y", color="0.85", lw=0.6); ax_swe.set_axisbelow(True)
     ax_swe.spines[["top", "right"]].set_visible(False)
     mark_acquisitions(ax_swe, nisar=nisar_dates, lidar=flight_dates)   # as on Fig. 1
@@ -1519,7 +1434,7 @@ def swe_timeline_figure():
                                            (flight_dates, first_lidar_column, y_lidar + 0.15, LIDAR_COLOR)):
         edges = [left + (first_column + k) * pitch for k in range(len(dates))]   # the gaps between the maps [in]
         for date, x in zip(dates, edges):
-            fig.text(fx(x), fy(y), nice_day(date), ha="center", va="center", fontsize=9.5, color=colour)
+            fig.text(fx(x), fy(y), nice_day(date), ha="center", va="center", fontsize=FS_TICK, color=colour)
         for x0, x1 in zip(edges[:-1], edges[1:]):
             fig.add_artist(FancyArrowPatch((fx(x0 + 0.3), fy(y)), (fx(x1 - 0.3), fy(y)), transform=fig.transFigure,
                                            arrowstyle="-|>", mutation_scale=9, color=colour, lw=1.0))
@@ -1527,13 +1442,13 @@ def swe_timeline_figure():
     # row names and colour bars. The bars are one map tall, so their labels break over two lines.
     for text, y_bottom, h in ((f"NISAR Track {int(TRACK)}\nSWE Change", y_nisar, map_h),
                               ("NIVAL Airborne\nLidar Snow\nDepth Change", y_lidar, lidar_h)):
-        fig.text(fx(0.34), fy(y_bottom - h / 2), text, rotation=90, ha="center", va="center", fontsize=10.5,
+        fig.text(fx(0.34), fy(y_bottom - h / 2), text, rotation=90, ha="center", va="center", fontsize=FS_LABEL,
                  linespacing=1.25)
     for image, y_bottom, h, text in ((lidar_image, y_lidar, lidar_h, f"{DEPTH}\nchange ({DEPTH_UNIT})"),
                                      (nisar_image, y_nisar, map_h, SWE_CHANGE.replace(" change", "\nchange") + f" ({SWE_UNIT})")):
         cax = fig.add_axes([fx(width - right + 0.3), fy(y_bottom), fx(0.13), h / height])
         colorbar = fig.colorbar(image, cax=cax, extend="both")
-        colorbar.set_label(text, fontsize=10); cax.tick_params(labelsize=9.5)
+        colorbar.set_label(text, fontsize=FS_LABEL); cax.tick_params(labelsize=FS_TICK)
 
     # one key for the whole figure, in a single row along the top
     fig.legend(handles=[Line2D([], [], marker="*", color="none", mfc="white", mec="k", mew=0.5, ms=9,
@@ -1541,9 +1456,9 @@ def swe_timeline_figure():
                         Line2D([], [], color=NISAR_COLOR, lw=1.1, label="NISAR acquisition"),
                         Line2D([], [], color=LIDAR_COLOR, lw=2.1, ls=(0, (3, 2)), label="lidar flight")],
                loc="upper left", bbox_to_anchor=(fx(left - 0.08), 1 - 0.08 / height), ncol=3, columnspacing=1.4,
-               fontsize=9.5, frameon=False, handlelength=1.6, borderaxespad=0)
+               fontsize=FS_TICK, frameon=False, handlelength=1.6, borderaxespad=0)
 
-    out = paths.FIGURES_DIR / "fig3a_pair_timeline.png"
+    out = paths.FIGURES_DIR / "fig2_pair_timeline.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     _save_print(fig, out, 18)
     print("saved ->", out)
@@ -1552,7 +1467,7 @@ def swe_timeline_figure():
 
 
 def _season_totals_figure(cumulative, xs, ys, station_xy, extent, first_date, last_date, map_box):
-    """The other half of the split Fig. 3: the summed NISAR SWE change [m] on the grid xs / ys,
+    """Fig. 3, the season totals: the summed NISAR SWE change [m] on the grid xs / ys,
     the lidar snow depth of the last date, and one against the other."""
     nice_day = lambda stamp: f"{pd.Timestamp(stamp):%b} {pd.Timestamp(stamp).day}"
     box_aspect = (map_box["extent"][3] - map_box["extent"][2]) / (map_box["extent"][1] - map_box["extent"][0])
@@ -1579,7 +1494,8 @@ def _season_totals_figure(cumulative, xs, ys, station_xy, extent, first_date, la
           f"lidar depth median {np.nanmedian(depth):.2f} m")
     # three equal boxes in a row: two maps, each with its colour bar in the gap to its right,
     # then the scatter, which also needs room on its left for its own axis labels
-    panels = ((cumulative * 1000, f"Cumulative NISAR SWE,\n{nice_day(first_date)} to {nice_day(last_date)}",
+    # the NISAR map is drawn over the lidar-surveyed pixels only, as in Fig. 2 and as the scatter compares
+    panels = ((np.where(np.isfinite(depth), cumulative * 1000, np.nan), f"Cumulative NISAR SWE,\n{nice_day(first_date)} to {nice_day(last_date)}",
                TOTAL_LIM_MM, SWE_CHANGE_LABEL),
               (depth, f"{DEPTH},\n{nice_day(last_date)}", DEPTH_LIM_M, DEPTH_LABEL))
     for k, (field, title, limit, unit) in enumerate(panels):
@@ -1591,27 +1507,27 @@ def _season_totals_figure(cumulative, xs, ys, station_xy, extent, first_date, la
                    colors=LIDAR_OUTLINE_C, linewidths=1.6)
         ax.plot(*station_xy, "*", color="white", mec="k", mew=0.5, ms=9)
         ax.set_xticks([]); ax.set_yticks([]); ax.set_xlabel(""); ax.set_ylabel("")
-        ax.set_title(title, fontsize=10.5)
-        panel_letter(ax, "ab"[k], fontsize=11)
+        ax.set_title(title, fontsize=FS_LABEL)
+        panel_letter(ax, "ab"[k], fontsize=FS_LETTER)
         # each map has its own colour bar: the two are in different units
         cax = fig.add_axes([fx(x_map + total_w + 0.12), fy(y_totals - 0.1 * totals_h), fx(0.12), 0.8 * totals_h / height])
         colorbar = fig.colorbar(total_image, cax=cax, extend="max")
-        colorbar.set_label(unit, fontsize=10.5); cax.tick_params(labelsize=9.5)
+        colorbar.set_label(unit, fontsize=FS_LABEL); cax.tick_params(labelsize=FS_TICK)
     # the two totals against each other, pixel by pixel, where both exist
     x_scatter = totals_left + 2 * total_w + gap_maps + gap_scatter
     ax = fig.add_axes([fx(x_scatter), fy(y_totals), fx(total_w), totals_h / height])
     hexes = density_scatter(ax, depth, cumulative * 1000, (0, DEPTH_LIM_M * 1.3, 0, TOTAL_LIM_MM * 1.05))
-    slope, intercept = density_fit(ax, depth, cumulative * 1000, "lower right", fontsize=9.5)
+    slope, intercept = density_fit(ax, depth, cumulative * 1000, "lower right", fontsize=FS_TICK)
     print(f"  totals fit: slope {slope:.0f} kg/m3, intercept {intercept:+.0f} mm")
-    ax.set_xlabel(DEPTH_LABEL, fontsize=10.5); ax.set_ylabel(f"Cumulative {SWE_CHANGE_LABEL}", fontsize=10.5)
-    ax.title.set_fontsize(10.5); ax.tick_params(labelsize=9.5)
-    panel_letter(ax, "c", fontsize=11)
+    ax.set_xlabel(DEPTH_LABEL, fontsize=FS_LABEL); ax.set_ylabel(f"Cumulative {SWE_CHANGE_LABEL}", fontsize=FS_LABEL)
+    ax.title.set_fontsize(FS_LABEL); ax.tick_params(labelsize=FS_TICK)
+    panel_letter(ax, "c", fontsize=FS_LETTER)
     cax = fig.add_axes([fx(x_scatter + total_w + 0.12), fy(y_totals - 0.1 * totals_h), fx(0.12), 0.8 * totals_h / height])
     colorbar = fig.colorbar(hexes, cax=cax)
     count_colorbar(colorbar)
-    colorbar.ax.yaxis.label.set_size(10.5); cax.tick_params(which="both", labelsize=9.5)
+    colorbar.ax.yaxis.label.set_size(FS_LABEL); cax.tick_params(which="both", labelsize=FS_TICK)
 
-    out = paths.FIGURES_DIR / "fig3b_season_totals.png"
+    out = paths.FIGURES_DIR / "fig3_season_totals.png"
     _save_print(fig, out, 18)
     print("saved ->", out)
     plt.close(fig)
@@ -1619,5 +1535,4 @@ def _season_totals_figure(cumulative, xs, ys, station_xy, extent, first_date, la
 
 if __name__ == "__main__":
     context_figure()
-    results_figure()
     swe_timeline_figure()

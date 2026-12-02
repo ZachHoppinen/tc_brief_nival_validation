@@ -12,6 +12,7 @@ Everything runs on the operational 80 m product of the Fig. 2 pair. In run order
   LOCAL r       -- local r vs coherence / incidence / canopy, + per-stratum medians
   TERRAIN, DRIFT-CONTROL, WIND, LIDAR-WINDOW, MET, IONOSPHERE, TROPOSPHERE -- conditions + controls
   PAIR TABLE    -- every track-077 pair: NISAR SWE change, lidar depth change, SNOTEL SWE change, r
+  BASELINES, LIDAR COVERAGE, ATMOSPHERE SPREAD -- campaign summary and Supplement Sect. S2 numbers
 
 Run:  conda run -n nival python src/nival/paper_stats.py   (writes outputs/paper_stats.md)
 """
@@ -399,6 +400,70 @@ def pair_table():
     print(f"  12-day cycle dates in that span with no acquisition: {len(missed)} of {len(cycle)} ({', '.join(day(d) for d in missed)})")
 
 
+def baseline_stats():
+    """Perpendicular baseline [m] of each of the seven track-077 pairs: the GUNW baseline cube
+    interpolated to the terrain height of every pixel of the 80 m product grid."""
+    from nival.build_multipair import PRODUCTS
+    from nival.download_paper_data import TRACK, local_gunws
+    from nival.supplement.supplement_figures import _perpendicular_baseline
+    print("\n=== PERPENDICULAR BASELINE (track 077, the seven pairs) ===")
+    # every pair's product shares one grid, so one product gives the terrain height for all seven
+    product = xr.open_dataset(sorted(PRODUCTS.glob(f"{TRACK}_*.nc"))[0])
+    means = []
+    for track, ref, sec, _, _ in local_gunws():
+        if track != TRACK or sec > paths.FIG3_LAST:
+            continue
+        baseline = _perpendicular_baseline((track, ref, sec), product)
+        means.append(abs(float(np.nanmean(baseline))))
+        print(f"  {ref} to {sec}: min {np.nanmin(baseline):+.1f} mean {np.nanmean(baseline):+.1f} max {np.nanmax(baseline):+.1f} m")
+    print(f"  magnitude of the pair means: {min(means):.1f} to {max(means):.1f} m over {len(means)} pairs")
+
+
+def lidar_coverage_stats():
+    """Area and elevation range of the lidar surveys: the valid area of each flight at its native
+    posting, and the scene DEM where more than half of a 100 m cell has lidar on the Feb 7 flight."""
+    print("\n=== LIDAR COVERAGE (area and elevation range) ===")
+    for path in sorted(paths.LIDAR_DIR.glob("*_SD_v01.tif")):
+        depth = rioxarray.open_rasterio(path, masked=True).squeeze()
+        dx, dy = (abs(v) for v in depth.rio.resolution())
+        print(f"  {path.name.split('_')[-3]}: posting {dx:.2f} x {dy:.2f} m, valid area {int(depth.notnull().sum()) * dx * dy / 1e6:.1f} km2")
+    depth = rioxarray.open_rasterio(paths.LIDAR_A07, masked=True).squeeze()
+    valid = depth.notnull().astype("float32").rio.write_crs(depth.rio.crs)
+    coverage = valid.rio.reproject(paths.EPSG, resolution=100.0, resampling=Resampling.average)
+    dem = rioxarray.open_rasterio(paths.SUBSET_DEM, masked=True).squeeze().rio.reproject_match(coverage, resampling=Resampling.bilinear)
+    elevation = dem.values[np.nan_to_num(coverage.values) > 0.5]   # metres
+    print(f"  elevation where more than half of a 100 m cell has lidar: {np.nanmin(elevation):.0f} to {np.nanmax(elevation):.0f} m, "
+          f"median {np.nanmedian(elevation):.0f} m, {elevation.size / 100:.1f} km2")
+
+
+def atmosphere_spread():
+    """Spread [rad] of the tropospheric screen, the ionospheric screen and the observed unwrapped phase
+    of each track-077 pair, and of their sums over the seven pairs, over the lidar-surveyed pixels
+    (where the Mar 15 snow depth exists on the 80 m grid). The Supplement Sect. S2 numbers."""
+    from nival.download_paper_data import TRACK, lidar_file, local_gunws
+    from nival.paper_figures import SCREENS
+    print("\n=== ATMOSPHERE SPREAD (screens against unwrapped phase, lidar-surveyed pixels) ===")
+    print(f"{'pair':>20}{'field':>13}{'std rad':>9}{'1-99% range rad':>17}{'n':>7}")
+    sums, lidar = {}, None
+    for track, ref, sec, path, _ in local_gunws():
+        if track != TRACK or sec > paths.FIG3_LAST:
+            continue
+        for name, (reader, _) in SCREENS.items():
+            field, xs, ys = reader(path)
+            if lidar is None:
+                grid = xr.DataArray(field, coords={"y": ys, "x": xs}, dims=("y", "x")).rio.write_crs(paths.EPSG)
+                depth = rioxarray.open_rasterio(lidar_file(paths.FIG3_LAST), masked=True).squeeze().rio.write_nodata(np.nan)
+                lidar = np.isfinite(depth.rio.reproject_match(grid, resampling=Resampling.average).values)
+            sums[name] = field if name not in sums else sums[name] + field
+            values = field[lidar & np.isfinite(field)]
+            low, high = np.percentile(values, [1, 99])
+            print(f"{ref + ' ' + sec:>20}{name:>13}{values.std():>9.2f}{high - low:>17.2f}{values.size:>7d}")
+    for name, field in sums.items():
+        values = field[lidar & np.isfinite(field)]
+        low, high = np.percentile(values, [1, 99])
+        print(f"{'cumulative':>20}{name:>13}{values.std():>9.2f}{high - low:>17.2f}{values.size:>7d}")
+
+
 def swe_mm_at(field, i, j, half):
     """Median of a field [m] over the (2 half + 1) square of pixels centred on (i, j), in mm."""
     return float(np.nanmedian(field[i - half:i + half + 1, j - half:j + half + 1]) * 1000)
@@ -456,8 +521,8 @@ def cumulative_stats():
     line("all pixels", both)
     elevation = retrieval._elevation_on_grid(xs, ys, paths.AOI)   # metres, the scene DEM on the grid
     # the supplement table of the splits: one row per quartile, in the order the text reports them
-    table = ["\\begin{tabular}{llrrr}", "\\hline",
-             "Split by & Quartile range & $r$ & Slope (kg\\,m$^{-3}$) & Pixels \\\\", "\\hline"]
+    table = ["\\begin{tabular}{llrr}", "\\hline",
+             "Split by & Quartile range & $r$ & Pixels \\\\", "\\hline"]
     names = {"canopy fraction": ("Forest canopy fraction", "{:.2f} to {:.2f}"), "incidence angle": ("Local incidence angle ($^{{\\circ}}$)", "{:.0f} to {:.0f}"),
              "mean coherence": ("Mean coherence", "{:.2f} to {:.2f}"), "elevation": ("Elevation (m)", "{:.0f} to {:.0f}")}
     rows = {}
@@ -470,7 +535,7 @@ def cumulative_stats():
             rows.setdefault(name, []).append((names[name][1].format(edges[k], edges[k + 1]), r, slope, n))
     for name in ("canopy fraction", "incidence angle", "mean coherence", "elevation"):
         for k, (span, r, slope, n) in enumerate(rows[name]):
-            table.append(f"{names[name][0] if k == 0 else ''} & {span} & {r:.2f} & {slope:.0f} & {n} \\\\")
+            table.append(f"{names[name][0] if k == 0 else ''} & {span} & {r:.2f} & {n} \\\\")
         table.append("\\hline")
     table.append("\\end{tabular}")
     out = paths.OUTPUTS / "table_s2.tex"
@@ -892,6 +957,9 @@ def main():
     reference_sensitivity()                                                  # SNOTEL vs lidar vs no phase reference
     lidar_vs_snotel_depth()                                                  # lidar and station snow depth at the SNOTEL
     refocus_coherence()                                                      # mean coherence of the refocused pairs, before and after
+    baseline_stats()                                                         # perpendicular baseline of the seven pairs
+    lidar_coverage_stats()                                                   # lidar area and elevation range
+    atmosphere_spread()                                                      # Supplement Sect. S2: screens against unwrapped phase
 
     fig1_met(); met_snow()                                                   # snowpack temps, SWE, depth
     ionosphere_stats(xs, ys); troposphere_stats(xs, ys, dswe, elev)          # nuisance delays

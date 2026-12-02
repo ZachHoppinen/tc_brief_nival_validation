@@ -17,12 +17,14 @@ __pycache__/
 # everything else under figures/ is exploratory and stays local
 figures/*
 !figures/fig1_context.png
-!figures/fig2_results.png
-!figures/fig3_swe_timeline.png
+!figures/fig2_pair_timeline.png
+!figures/fig3_season_totals.png
 !figures/supplement/
 figures/supplement/*
 !figures/supplement/figS1_rslc_refocus.png
-!figures/supplement/figS2_atmospheric_phase.png
+!figures/supplement/figS2_stamp_fix.png
+!figures/supplement/figS3_gunw_refocus.png
+!figures/supplement/figS4_atmospheric_phase.png
 
 # exploratory / one-off analysis scripts
 scratch/

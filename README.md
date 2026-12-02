@@ -55,7 +55,7 @@ python src/nival/download_paper_data.py      # 1. fetch remote data: ancillary l
 python src/nival/build_multipair.py          # 2. one dSWE/dHS product per track-077 pair
 python src/nival/paper_stats.py              # 3. every number the manuscript cites -> outputs/paper_stats.md
 python src/nival/paper_figures.py            # 4. the three paper figures -> figures/
-python src/nival/supplement/supplement_figures.py   # 5. table S1, figS1, figS2, figS3
+python src/nival/supplement/supplement_figures.py   # 5. figS1, figS2, figS3, figS4
 ```
 
 Everything is fetched fresh from its authoritative source **except** three hand-staged inputs
@@ -77,10 +77,10 @@ src/nival/
   paper_stats.py          RUN: products -> outputs/paper_stats.md
   paper_figures.py        RUN: the three paper figures (plus draw helpers, met readers, study-area map)
   supplement/             download_supplement_data.py (RUN: SNOTEL temperature profile),
-                          supplement_figures.py (RUN: table S1, figS1, figS2, figS3), wetness.py
+                          supplement_figures.py (RUN: figS1, figS2, figS3, figS4), wetness.py
 old/       retired code and figures: the 20 m unwrap and the 20 m Fig. 3, the all-track timeline, press figures
 outputs/   retrieval/dswe_dhs_operational.nc (the analysis product), retrieval_multipair/ (one per pair)
-figures/   fig1_context, fig2_results, fig3_swe_timeline and supplement/ (the deliverables)
+figures/   fig1_context, fig2_pair_timeline, fig3_season_totals and supplement/ (the deliverables)
 ```
 
 ## Processing
