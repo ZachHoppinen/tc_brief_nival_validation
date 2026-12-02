@@ -36,7 +36,7 @@ if __name__ == "__main__":
     download_paper_data.main()             # all remote ancillary data, the GUNWs and lidar of Figs. 2 and 3
 
     print("=== 2/5 process ===")
-    retrieval.build_product()              # the 80 m dSWE/dHS product of the Fig. 2 pair
+    retrieval.build_product()              # the 80 m dSWE/dHS product of the Feb 7 to Feb 19 pair
     build_multipair.main()                 # the same product for every track-077 pair
 
     print("=== 3/5 stats ===")

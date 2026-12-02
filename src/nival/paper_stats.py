@@ -1,7 +1,8 @@
 """Quantitative support for the NISAR dSWE vs NIVAL dHS paper: one script -> one markdown report.
 
 `main()` prints every number the manuscript cites, each block under the claim it supports.
-Everything runs on the operational 80 m product of the Fig. 2 pair. In run order:
+The single-pair blocks run on the operational 80 m product of the Feb 7 to Feb 19 pair; the pair
+table, cumulative and later blocks cover all seven track-077 pairs of the paper. In run order:
 
   ASSUMPTIONS   -- physical constants + modelling choices, pulled from the live code
   LIDAR GATE    -- fraction of native-resolution lidar dHS the |dHS| outlier gate removes
@@ -30,7 +31,7 @@ from scipy.ndimage import gaussian_filter, uniform_filter
 from scipy.stats import spearmanr
 
 from nival import paths, retrieval
-from nival.retrieval import local_correlation          # shared local-r metric (fig3 uses the same)
+from nival.retrieval import local_correlation          # shared local-r metric
 from nival.paper_figures import (_bilinear as _bilin, _elevation_on_grid,
                                       _raster_on_grid, read_ionex)
 
@@ -386,7 +387,7 @@ def pair_table():
         both = np.isfinite(dswe) & np.isfinite(dhs)
         r = np.corrcoef(dswe[both], dhs[both])[0, 1]
         rank_r = spearmanr(dswe[both], dhs[both]).statistic
-        slope = np.polyfit(dhs[both], dswe[both] * 1000, 1)[0]   # mm SWE per m depth = kg/m3, the plain fit Fig. 2 draws
+        slope = np.polyfit(dhs[both], dswe[both] * 1000, 1)[0]   # mm SWE per m depth = kg/m3, the plain fit, Table 1's implied density
         days = f"{offset(ref, first):+d}, {offset(sec, second):+d}"
         q25, q75 = np.percentile(dhs[both], [25, 75])
         print(row + f"{nice(first, second):>18}{days:>17}{temps(ref, sec):>14}{pdd(ref, sec):>16}{np.median(dswe[both]) * 1000:>+15.0f}{np.median(dhs[both]):>+13.2f}{100 * (dhs[both] > 0).mean():>9.1f}"
@@ -819,7 +820,7 @@ def metrics(dswe, dhs, mask=None):
     r = np.corrcoef(nisar[g], dhs[g])[0, 1]
     rmse = np.sqrt(np.mean((nisar[g] - lidar[g]) ** 2)) * 1000
     bias = np.mean((nisar[g] - lidar[g])) * 1000
-    dens = np.polyfit(dhs[g], nisar[g], 1)[0] * 1000   # same plain fit as fig2's scatter line
+    dens = np.polyfit(dhs[g], nisar[g], 1)[0] * 1000   # same plain fit as the retired single-pair scatter line (old/fig2_results.py)
     return r, rmse, bias, dens, int(g.sum())
 
 
@@ -921,11 +922,11 @@ def main():
 
     burn_fcf_stats(dswe, dhs, coh, fcf, sev)                                  # 3
 
-    # --- 3b. OPENNESS class (fig3 synthesis): r + coherence climb as canopy falls ---
+    # --- 3b. OPENNESS class: r + coherence climb as canopy falls ---
     opn = np.full(sev.shape, np.nan)
     opn[(sev == 0) & (fcf >= 0.5)] = 0; opn[(sev == 0) & (fcf < 0.5)] = 1
     opn[np.isin(sev, [1, 2])] = 2; opn[sev == 3] = 3; opn[sev == 4] = 4
-    print("\n=== OPENNESS class (fig3): r + coherence climb as canopy falls ===")
+    print("\n=== OPENNESS class: r + coherence climb as canopy falls ===")
     print(f"{'class':>11}{'med coh':>9}{'r':>7}{'RMSE mm':>9}{'n':>9}")
     for k, name in enumerate(OPEN_NAMES):
         m = opn == k; r, rmse, _, _, n = metrics(dswe, dhs, m)
@@ -946,7 +947,7 @@ def main():
             (f"{metrics(dswe,dhs,band&(opn==k))[0]:>11.2f}"
              if np.isfinite(metrics(dswe,dhs,band&(opn==k))[0]) else f"{'-':>11}") for k in range(5)))
 
-    # 4/5 LOCAL r on the same operational product Fig 3 draws, 440 m Gaussian window
+    # 4/5 LOCAL r on the same operational product, 440 m Gaussian window
     driver_local_r(dswe, dhs, coh, lia, fcf, sev, LOCAL_R_WINDOW)             # 4/5 (Fig-3 consistent)
     terrain_stats(dswe, dhs, coh, elev, posting)                             # aspect / elevation / slope
     drift_depth_stats(dswe, dhs, coh, fcf)                                   # drift ruled out

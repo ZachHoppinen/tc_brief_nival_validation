@@ -2,7 +2,7 @@
 
 Each pair goes through retrieval.build_product(), the same computation as the analysed
 pair, with its own GUNW (ours from refocused RSLCs where there is one) and the two lidar flights pairs.py lists for it. The
-lidar row of Fig. 3 and the supplement's pair census and Table S1 read these files. Fetch
+lidar row of Fig. 2, Table 1 and the pairwise statistics read these files. Fetch
 the inputs first with download_paper_data.py. Idempotent: existing products are skipped.
 
     conda run -n nival python src/nival/build_multipair.py

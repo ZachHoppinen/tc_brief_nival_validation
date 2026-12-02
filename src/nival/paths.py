@@ -38,7 +38,7 @@ GUNW_OPERATIONAL = DATA / "gunw_operational" / (
 
 
 # GUNW crops we produced ourselves from refocused RSLCs, over the lidar domain + 10 km. They
-# cannot be downloaded: copied by hand into data/gunw_refocused/. Fig. 3 reads the two track-077 ones.
+# cannot be downloaded: copied by hand into data/gunw_refocused/. Figs. 2 and 3 read the two track-077 ones.
 GUNW_REFOCUSED = DATA / "gunw_refocused"
 
 
@@ -97,7 +97,7 @@ EPSG = 32611            # UTM zone 11N (study-area projection)
 AOI = (-115.745, 43.898, -115.620, 43.993)    # WGS84 (W, S, E, N)
 
 # --- key dates (the figures annotate these) ---------------------------------
-FIG3_LAST = "20260315"                        # Fig. 3 runs through the pair ending on this date
+FIG3_LAST = "20260315"                        # Figs. 2 and 3 run through the pair ending on this date (peak SWE)
 NISAR_A, NISAR_B = "20260207", "20260219"     # the InSAR pair acquisitions
 LIDAR_DATES = ("20260207", "20260222")        # lidar flights nearest A and B
 

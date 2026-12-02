@@ -1,1 +1,1 @@
-"""Supplement assets: the track-077 pair census, its table and figures."""
+"""Supplement figures and the extra data they need."""

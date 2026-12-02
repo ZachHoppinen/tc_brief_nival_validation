@@ -32,8 +32,8 @@ OUT = paths.FIGURES_DIR / "supplement"
 DENS = retrieval.SNOW_DENSITY / retrieval.WATER_DENSITY
 MONTH = {"11": "Nov", "12": "Dec", "01": "Jan", "02": "Feb", "03": "Mar"}
 RSLC_MAP_STEP = 1              # Fig. S1 map posting, in steps of the 12 m Fig. 1 grid
-LIA_DX = 30.0                  # Fig. S3 local incidence angle posting (m), the scene DEM's own
-LAYOVER_PAD = 2000.0           # Fig. S3 radar window margin around the Fig. 1 map frame (m)
+LIA_DX = 30.0                  # layover figure: local incidence angle posting (m), the scene DEM's own
+LAYOVER_PAD = 2000.0           # layover figure: radar window margin around the Fig. 1 map frame (m)
 def nice(stamp):
     """'20260207' -> 'Feb 7' (month first, matching the manuscript's date style)."""
     return f"{MONTH[stamp[4:6]]} {int(stamp[6:])}"
@@ -224,7 +224,7 @@ def fig_gunw_refocus():
 
 
 def fig_layover_shadow():
-    """Fig. S3: local incidence angle beside radar layover and shadow of track 077, both on the
+    """Not in the Supplement: local incidence angle beside radar layover and shadow of track 077, both on the
     Fig. 1 map frame with the lidar footprint outlined.
 
     The local incidence angle is nisar_pytools' local_incidence_angle over the Fig. 1 frame:
@@ -327,7 +327,7 @@ def fig_layover_shadow():
     axes[1].set_ylabel(""); axes[1].set_yticklabels([])  # shares the left map's northing axis
     axes[1].legend(handles=[Patch(color=colour, label=name) for _, name, colour in classes[1:3]]
                    + [Line2D([], [], color=LIDAR_OUTLINE_C, lw=2.2, label="Lidar Coverage")], loc="lower right", fontsize=9, framealpha=0.9)
-    _save(fig, "figS3_layover_shadow.png")
+    _save(fig, "layover_shadow.png")
 
 
 def fig_stamp_fix():

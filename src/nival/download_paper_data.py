@@ -10,13 +10,13 @@ One script, run once. Pulls:
   NAIP aerial basemap     -- USGS ImageServer        -> naip_basemap.png
   NISAR DEM               -- earthaccess (NISAR_DEM)  -> outputs/gunw/dem_subset.tif
   operational L2 GUNW     -- ASF (2.5 GB)            -> data/gunw_operational/
-  Fig. 3 pair GUNWs       -- ASF (2.3 GB each): every production GUNW of track 077 from
+  Figs. 2 and 3 GUNWs     -- ASF (2.3 GB each): every production GUNW of track 077 from
                              Nov 3 to Mar 15         -> data/gunw_operational/
-  Fig. 3 pair lidar       -- NSIDC (0.3 GB each): the flights bracketing every track-077
+  Fig. 2 pair lidar       -- NSIDC (0.3 GB each): the flights bracketing every track-077
                              pair in pairs.py        -> data/lidar/
   SNOTEL 637 season       -- USDA AWDB REST          -> snotel_637_season.csv
 
-Fig. 3 also reads two Hyp3-Isce3 GUNW crops in data/gunw_refocused/ (Dec 21 to Jan 14 and
+Figs. 2 and 3 also read two Hyp3-Isce3 GUNW crops in data/gunw_refocused/ (Dec 21 to Jan 14 and
 Jan 14 to Feb 7). We produced those ourselves, so they are staged by hand like the met CSVs.
 
 The GUNW is CMR collection NISAR_L2_GUNW_PROVISIONAL_V1: the analysis product, evaluated as
@@ -249,7 +249,7 @@ def fetch_gunw(dst=None):
     return dst
 
 
-# ------------------------------ the pairs of Fig. 3 and the census ------------------------------
+# ------------------------------ the pairs of Figs. 2 and 3 ------------------------------
 TRACK = "077"                  # the paper's track; ascending, frame 024 covers Mores Creek
 
 
@@ -328,8 +328,8 @@ def fetch_pair_lidar():
 def fetch_snotel_season():
     """SNOTEL 637 daily snow depth and SWE across the whole water year.
 
-    fetch_snotel() freezes only the February window the headline pair sits in; Fig. 3 and
-    the wetness census need the whole season.
+    fetch_snotel() freezes only the February window of the Feb 7 to Feb 19 pair; Figs. 1 to 3
+    need the whole season.
     """
     if paths.SNOTEL_SEASON.exists():
         print(f"  skip (exists): {paths.SNOTEL_SEASON.name}")
@@ -387,7 +387,7 @@ def main():
     fetch_naip()
     print("operational L2 GUNW (ASF)...")
     fetch_gunw()
-    print(f"operational GUNWs for the track-{TRACK} pairs of Fig. 3 (ASF)...")
+    print(f"operational GUNWs for the track-{TRACK} pairs of Figs. 2 and 3 (ASF)...")
     fetch_gunws(tracks=(TRACK,), last=paths.FIG3_LAST)
     print(f"NIVAL lidar snow depth for the track-{TRACK} pairs (NSIDC)...")
     fetch_pair_lidar()

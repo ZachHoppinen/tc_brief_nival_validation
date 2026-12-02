@@ -169,7 +169,7 @@ def load_product():
 
 def local_correlation(a, b, window):
     """Locally-weighted Pearson r between two fields on a Gaussian window (sigma = window/4).
-    The one shared metric behind fig3's local-r map and paper_stats' local-r numbers -- imported
+    The one shared metric behind the retired 20 m Fig. 3's local-r map (old/) and paper_stats' local-r numbers -- imported
     by both so they can never diverge. A Gaussian (vs a flat box) weighting avoids the blocky
     window artifacts that, once the swath is rotated, smear into diagonal stripes."""
     sigma = window / 4.0

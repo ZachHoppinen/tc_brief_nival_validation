@@ -75,7 +75,7 @@ DSWE_VMIN, DSWE_VMAX = DHS_VMIN * _DENSITY, DHS_VMAX * _DENSITY
 # ------------------------------- small helpers -------------------------------
 def density_scatter(ax, x, y, extent):
     """Point density of `y` against `x` on a log count scale, with r and n in the title: the
-    one scatter style Figs. 2 and 3 share. `extent` is (xmin, xmax, ymin, ymax). Returns the
+    the scatter style of Fig. 3. `extent` is (xmin, xmax, ymin, ymax). Returns the
     hexbin for its colour bar."""
     both = np.isfinite(x) & np.isfinite(y)
     r = np.corrcoef(x[both], y[both])[0, 1]
@@ -318,7 +318,7 @@ def load_met_series():
 def mark_acquisitions(ax, top=False, pad=1.0, nisar=None, lidar=None):
     """Vertical markers for NISAR acquisitions + lidar flights; labels on the top panel.
     `pad` scales the label heights above the axis (use <1 for a tighter composite). `nisar`
-    and `lidar` are lists of dates; left out, the Fig. 2 pair and its two flights are marked."""
+    and `lidar` are lists of dates; left out, the Feb 7 to Feb 19 pair and its two flights are marked."""
     nisar = [dt.date.fromisoformat(d) for d, _ in NISAR] if nisar is None else nisar
     lidar = [dt.date.fromisoformat(d) for d, _ in LIDAR] if lidar is None else lidar
     for date in nisar:
@@ -706,7 +706,7 @@ def _save_print(fig, out, width_cm):
     tmp.unlink()
 
 def season_span():
-    """(start, end) of the season the paper covers, as Fig. 3 draws it: the first track-077
+    """(start, end) of the season the paper covers, as Figs. 2 and 3 draw it: the first track-077
     acquisition to a week past the last day of peak SNOTEL SWE."""
     season = pd.read_csv(paths.SNOTEL_SEASON, parse_dates=["date"]).set_index("date")["wteq_in"]
     pairs = [g for g in local_gunws() if g[0] == TRACK and g[2] <= paths.FIG3_LAST]
@@ -937,8 +937,9 @@ def timeline_figure(out, tracks=None, last=None, lidar_row=False, to_peak=False,
                     print_width_cm=None, quantity="swe", swe_panel=True, heading=None,
                     screen_lim=SCREEN_LIM_RAD, total_lim=SCREEN_LIM_RAD):
     """The SWE change from every GUNW over the scene, one row per track, laid out along a
-    shared time axis. Fig. 3 is the track-077 version with every extra switched on
-    (swe_timeline_figure); old/figS1_all_tracks.py draws the plain all-track version. Production GUNWs, except where we have a GUNW from refocused
+    shared time axis. Fig. S4 is the track-077 version drawn for the phase screens
+    (supplement_figures.fig_atmosphere), and old/figS1_all_tracks.py draws the plain all-track
+    version; the paper's Fig. 2 has its own layout in swe_timeline_figure. Production GUNWs, except where we have a GUNW from refocused
     RSLCs with hyp3-isce3: those replace the production one and are framed in orange (all of
     track 114 is ours).
 
@@ -970,7 +971,7 @@ def timeline_figure(out, tracks=None, last=None, lidar_row=False, to_peak=False,
     from matplotlib.patches import Polygon as MplPolygon
     quantities = (quantity,) if isinstance(quantity, str) else tuple(quantity)
     screens = quantities != ("swe",)                        # atmospheric screens instead of SWE change
-    plt.rcdefaults()                                        # Figs. 1 and 2 set bold titles and sizes; start clean
+    plt.rcdefaults()                                        # Fig. 1 sets bold titles and sizes; start clean
     gunws = [g for g in local_gunws()                       # (track, ref, sec, path, refocused), date ordered
              if (tracks is None or g[0] in tracks) and (last is None or g[2] <= last)]
     tracks = sorted({g[0] for g in gunws})
@@ -1013,12 +1014,12 @@ def timeline_figure(out, tracks=None, last=None, lidar_row=False, to_peak=False,
     height = top + bottom + row_h * (len(rows) + bool(lidar_pairs))
     x_of = lambda t: (left + (t - t0).days / span_days * (width - left - right)) / width   # date -> figure x
 
-    snotel_swe = _snotel_swe()                              # metres, the series Table S1 reads
+    snotel_swe = _snotel_swe()                              # metres, the series Table 1 reads
     sums = {}                                               # running sum of the pairs' fields per quantity, for `totals`
     fig = plt.figure(figsize=(width, height), dpi=300)
 
     def double_outline(ax, middle, y0):
-        """Mark a map as the Fig. 2 pair: its frame in black plus a second line just outside."""
+        """Mark a map as the Feb 7 to Feb 19 pair: its frame in black plus a second line just outside."""
         for spine in ax.spines.values():
             spine.set_edgecolor("k"); spine.set_linewidth(1.0)
         pad = 0.022                                         # inches between the frame and the outer line
@@ -1078,7 +1079,7 @@ def timeline_figure(out, tracks=None, last=None, lidar_row=False, to_peak=False,
             if refocused:                                   # the GUNWs we produced: orange frame
                 for spine in ax.spines.values():
                     spine.set_edgecolor(OURS_COLOR); spine.set_linewidth(2.0)
-            if (track, ref, sec) == ANALYSED and not screens:   # the Fig. 2 pair
+            if (track, ref, sec) == ANALYSED and not screens:   # the Feb 7 to Feb 19 pair
                 double_outline(ax, middle, y0)
             # a pair longer than one repeat: arrows from the map out to its two dates
             if (day(sec) - day(ref)).days > 12:
@@ -1127,7 +1128,7 @@ def timeline_figure(out, tracks=None, last=None, lidar_row=False, to_peak=False,
             ax.set_xticks([]); ax.set_yticks([]); ax.set_xlabel(""); ax.set_ylabel("")
             for spine in ax.spines.values():
                 spine.set_edgecolor("0.3"); spine.set_linewidth(0.5)
-            if pair[:3] == ANALYSED:                        # the lidar flights of the Fig. 2 pair
+            if pair[:3] == ANALYSED:                        # the lidar flights of the Feb 7 to Feb 19 pair
                 double_outline(ax, middle, y0)
             # a map wider than the period it covers: a funnel from the map's bottom edge down to
             # a bar that runs from its first flight to its second, so the map's width is not
@@ -1256,7 +1257,7 @@ def timeline_figure(out, tracks=None, last=None, lidar_row=False, to_peak=False,
             colorbar.set_label(unit, fontsize=9.5)
             cax.tick_params(labelsize=8.5)
         # the two totals against each other, pixel by pixel, where both exist; a density of
-        # points on a log count scale, as in Fig. 2
+        # points on a log count scale, as in Fig. 3
         x_scatter = x_start + 2 * map_w + gap_maps + gap_scatter
         ax = fig.add_axes([x_scatter / width, y_in / height, map_w / width, totals_h / height])
         hexes = density_scatter(ax, depth, cumulative * 1000, (0, DEPTH_LIM_M * 1.3, 0, TOTAL_LIM_MM * 1.05))
@@ -1277,7 +1278,7 @@ def timeline_figure(out, tracks=None, last=None, lidar_row=False, to_peak=False,
     place = (dict(loc="center left", bbox_to_anchor=(x_of(t0), row_y[late] + panel_h / height / 2)) if key_in_row
              else dict(loc="upper left", bbox_to_anchor=(x_of(t0) - 0.08 / width, 1 - 0.36 / height), ncol=6, columnspacing=1.2))
     handles = [Patch(facecolor="none", edgecolor=OURS_COLOR, lw=2.0, label="Hyp3-Isce3 produced GUNW"),
-               Patch(facecolor="none", edgecolor="k", lw=1.0, label="Figure 2 Pair (double outline)"),
+               Patch(facecolor="none", edgecolor="k", lw=1.0, label="Feb 7 to Feb 19 pair (double outline)"),
                Line2D([], [], color=LIDAR_OUTLINE_C, lw=1.6, label="lidar coverage"),
                Line2D([], [], marker="*", color="none", mfc="white", mec="k", mew=0.5, ms=8,
                       label="SNOTEL 637 (reference)"),
@@ -1311,7 +1312,7 @@ def swe_timeline_figure():
     is left out."""
     from matplotlib.patches import FancyArrowPatch
     from matplotlib.patches import Polygon as MplPolygon
-    plt.rcdefaults()                                        # Figs. 1 and 2 set bold titles and sizes; start clean
+    plt.rcdefaults()                                        # Fig. 1 sets bold titles and sizes; start clean
     day = pd.Timestamp
     nice_day = lambda stamp: f"{day(stamp):%b} {day(stamp).day}"
 
@@ -1326,7 +1327,7 @@ def swe_timeline_figure():
     if swe.max() > 3.0:
         raise ValueError("SNOTEL SWE is not plausible in metres; check units")
     t0, t1 = season_span()
-    snotel_swe = _snotel_swe()                              # metres, the series Table S1 reads
+    snotel_swe = _snotel_swe()                              # metres, the series Table 1 reads
     map_box = map_frame()                                   # one shared frame for every map
     box_aspect = (map_box["extent"][3] - map_box["extent"][2]) / (map_box["extent"][1] - map_box["extent"][0])
 

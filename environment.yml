@@ -1,4 +1,4 @@
-# One conda env that runs the whole pipeline (src/nival/paper_workflow.py):
+# One conda env that runs the whole pipeline (src/nival/run_paper_workflow.py):
 #
 #     conda env create -f environment.yml
 #     conda activate nival
