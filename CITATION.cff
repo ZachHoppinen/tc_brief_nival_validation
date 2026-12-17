@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: If you use this code, please cite it using the metadata below.
+type: software
+title: "tc_brief_nival_validation: code for the NISAR InSAR SWE evaluation against airborne lidar at Mores Creek Summit, Idaho"
+version: 1.0.0
+license: MIT
+repository-code: https://github.com/ZachHoppinen/tc_brief_nival_validation
+abstract: >-
+  Analysis code and supporting inputs for "Brief communication: First NISAR
+  interferometric snow water equivalent retrieval evaluated against airborne
+  lidar" (The Cryosphere).
+keywords:
+  - NISAR
+  - InSAR
+  - snow water equivalent
+  - lidar
+  - snow depth
+authors:
+  - given-names: Zachary
+    family-names: Hoppinen
+    affiliation: Geophysical Institute, University of Alaska Fairbanks
+  - given-names: Hans-Peter
+    family-names: Marshall
+    affiliation: Department of Geosciences, Boise State University
+  - given-names: Ross
+    family-names: Palomaki
+    affiliation: Institute of Arctic and Alpine Research, University of Colorado
+  - given-names: Coleman
+    family-names: Kane
+    affiliation: Department of Geosciences, Boise State University
+  - given-names: Siobhan
+    family-names: Ciafone
+    affiliation: Cold Regions Research and Engineering Laboratory, US Army Engineer Research and Development Center
+  - given-names: Shad
+    family-names: O'Neel
+    affiliation: Cold Regions Research and Engineering Laboratory, US Army Engineer Research and Development Center
+  - given-names: Thomas
+    family-names: Van Der Weide
+    affiliation: Department of Geosciences, Boise State University
